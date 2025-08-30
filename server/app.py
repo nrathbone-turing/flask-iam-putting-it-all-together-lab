@@ -65,7 +65,12 @@ class Login(Resource):
 
 
 class Logout(Resource):
-    pass
+    def delete(self):
+        if not session.get('user_id'):
+            return {"error": "Unauthorized"}, 401
+
+        session.pop('user_id', None)
+        return {}, 204
 
 class RecipeIndex(Resource):
     pass
