@@ -8,7 +8,34 @@ from config import app, db, api
 from models import User, Recipe, UserSchema, RecipeSchema
 
 class Signup(Resource):
-    pass
+    def post(self):
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        bio = data.get('bio')
+        image_url = data.get('image_url')
+
+        if not username or not password:
+            return {"errors": ["Username and password required"]}, 422
+
+        try:
+            user = User(
+                username=username,
+                bio=bio,
+                image_url=image_url
+            )
+            user.password_hash = password  # triggers bcrypt setter
+
+            db.session.add(user)
+            db.session.commit()
+
+            # log the user in
+            session['user_id'] = user.id
+
+            return UserSchema().dump(user), 201
+        except Exception as e:
+            db.session.rollback()
+            return {"errors": [str(e)]}, 422
 
 class CheckSession(Resource):
     pass
