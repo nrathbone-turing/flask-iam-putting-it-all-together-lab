@@ -73,7 +73,50 @@ class Logout(Resource):
         return {}, 204
 
 class RecipeIndex(Resource):
-    pass
+    def get(self):
+        # Only allow if logged in
+        user_id = session.get('user_id')
+        if not user_id:
+            return {"error": "Unauthorized"}, 401
+
+        recipes = Recipe.query.all()
+        return [RecipeSchema().dump(recipe) for recipe in recipes], 200
+
+    def post(self):
+        user_id = session.get('user_id')
+        if not user_id:
+            return {"error": "Unauthorized"}, 401
+
+        data = request.get_json()
+        title = data.get("title")
+        instructions = data.get("instructions")
+        minutes_to_complete = data.get("minutes_to_complete")
+
+        errors = []
+
+        # Validations
+        if not title:
+            errors.append("Title is required")
+        if not instructions:
+            errors.append("Instructions are required")
+        elif len(instructions) < 50:
+            errors.append("Instructions must be at least 50 characters long")
+
+        if errors:
+            return {"errors": errors}, 422
+
+        # Create recipe tied to logged in user
+        recipe = Recipe(
+            title=title,
+            instructions=instructions,
+            minutes_to_complete=minutes_to_complete,
+            user_id=user_id
+        )
+
+        db.session.add(recipe)
+        db.session.commit()
+
+        return RecipeSchema().dump(recipe), 201
 
 api.add_resource(Signup, '/signup', endpoint='signup')
 api.add_resource(CheckSession, '/check_session', endpoint='check_session')
