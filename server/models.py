@@ -7,7 +7,39 @@ from config import db, bcrypt
 class User(db.Model):
     __tablename__ = 'users'
 
-    pass
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String, nullable=False, unique=True)
+    _password_hash = db.Column(db.String, nullable=False)
+    image_url = db.Column(db.String)
+    bio = db.Column(db.String)
+
+    # relationships
+    recipes = relationship("Recipe", back_populates="user", cascade="all, delete-orphan")
+
+    # prevent reading password_hash
+    @hybrid_property
+    def password_hash(self):
+        raise AttributeError("Password hashes may not be viewed.")
+
+    # set password_hash using bcrypt
+    @password_hash.setter
+    def password_hash(self, password):
+        hashed = bcrypt.generate_password_hash(password.encode('utf-8'))
+        self._password_hash = hashed.decode('utf-8')
+
+    # authenticate user
+    def authenticate(self, password):
+        return bcrypt.check_password_hash(self._password_hash, password.encode('utf-8'))
+
+    # validations
+    @validates("username")
+    def validate_username(self, key, username):
+        if not username:
+            raise ValueError("Username must be present")
+        return username
+
+    def __repr__(self):
+        return f"<User {self.username}, id={self.id}>"
 
 class Recipe(db.Model):
     __tablename__ = 'recipes'
