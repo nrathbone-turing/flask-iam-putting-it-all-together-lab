@@ -38,7 +38,16 @@ class Signup(Resource):
             return {"errors": [str(e)]}, 422
 
 class CheckSession(Resource):
-    pass
+    def get(self):
+        user_id = session.get('user_id')
+        if not user_id:
+            return {"error": "Unauthorized"}, 401
+
+        user = User.query.get(user_id)
+        if not user:
+            return {"error": "Unauthorized"}, 401
+
+        return UserSchema().dump(user), 200
 
 class Login(Resource):
     pass
